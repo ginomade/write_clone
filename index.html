@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sudowrite Clone - OpenAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; }
+    .result { white-space: pre-wrap; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200 min-h-screen p-6">
+  <div class="max-w-5xl mx-auto">
+    <h1 class="text-4xl font-bold text-center mb-2">🧠 Sudowrite Clone</h1>
+    <p class="text-center text-zinc-400 mb-8">Con OpenAI API - Listo para Netlify</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Story Bible -->
+      <div>
+        <label class="block text-sm font-medium mb-2">📖 Story Bible (contexto)</label>
+        <textarea id="bible" class="w-full h-64 bg-zinc-900 border border-zinc-700 rounded-xl p-4 text-sm" placeholder="Protagonista: Ana, 32 años... Género: terror psicológico..."></textarea>
+      </div>
+
+      <!-- Texto principal -->
+      <div>
+        <label class="block text-sm font-medium mb-2">📝 Tu texto / historia</label>
+        <textarea id="text" class="w-full h-64 bg-zinc-900 border border-zinc-700 rounded-xl p-4 text-sm" placeholder="Pega aquí el párrafo que querés mejorar..."></textarea>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap gap-3 justify-center mt-8">
+      <button onclick="runAction('describe')" class="px-8 py-4 bg-violet-600 hover:bg-violet-700 rounded-2xl font-medium">🎨 Describe (sensaciones)</button>
+      <button onclick="runAction('rewrite')" class="px-8 py-4 bg-emerald-600 hover:bg-emerald-700 rounded-2xl font-medium">✍️ Rewrite (show don't tell)</button>
+      <button onclick="runAction('expand')" class="px-8 py-4 bg-amber-600 hover:bg-amber-700 rounded-2xl font-medium">➕ Expand / Continue</button>
+      <button onclick="runAction('brainstorm')" class="px-8 py-4 bg-rose-600 hover:bg-rose-700 rounded-2xl font-medium">💡 Brainstorm ideas</button>
+    </div>
+
+    <div id="result" class="mt-10 bg-zinc-900 border border-zinc-700 rounded-3xl p-6 min-h-[200px] hidden">
+      <div class="flex justify-between mb-3">
+        <h3 class="font-medium" id="action-title"></h3>
+        <button onclick="copyResult()" class="text-xs bg-zinc-800 hover:bg-zinc-700 px-4 py-1 rounded-lg">📋 Copiar</button>
+      </div>
+      <div id="output" class="result text-zinc-300 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <script>
+    async function runAction(action) {
+      const bible = document.getElementById('bible').value.trim();
+      const text = document.getElementById('text').value.trim();
+      const resultDiv = document.getElementById('result');
+      const output = document.getElementById('output');
+      const title = document.getElementById('action-title');
+
+      if (!text) return alert("Pegá algo en el texto principal");
+
+      resultDiv.classList.remove('hidden');
+      output.innerHTML = '<p class="text-zinc-500">⏳ Pensando con GPT-4o...</p>';
+
+      const res = await fetch('/.netlify/functions/openai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, story_text: text, story_bible: bible })
+      });
+
+      const data = await res.json();
+      if (data.error) {
+        output.innerHTML = `<p class="text-red-400">Error: ${data.error}</p>`;
+        return;
+      }
+
+      title.textContent = {
+        describe: '🎨 Describe (sensaciones)',
+        rewrite: '✍️ Rewrite (show don\'t tell)',
+        expand: '➕ Expand / Continue',
+        brainstorm: '💡 Brainstorm ideas'
+      }[action];
+
+      output.textContent = data.result;
+    }
+
+    function copyResult() {
+      const text = document.getElementById('output').textContent;
+      navigator.clipboard.writeText(text);
+      alert('¡Copiado al portapapeles!');
+    }
+  </script>
+</body>
+</html>
